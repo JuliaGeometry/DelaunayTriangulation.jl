@@ -7,6 +7,8 @@
 - `triangulate` now throws a `CollinearPointsError` when there are more than three points and they are all collinear, rather than an `UndefVarError` or hanging. Nearly collinear point sets, where every triangle is degenerate or very nearly degenerate, are now triangulated correctly. See [#216](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/216).
 - `pole_of_inaccessibility` no longer runs out of memory for very thin polygons, such as the convex hull of nearly collinear points. See [#216](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/216).
 - `convert_boundary_points_to_indices` now skips points that repeat the previous point, e.g. a repeated final point. `triangulate` now throws a `DuplicateBoundaryNodeError` if a boundary node is a duplicate point that would be skipped, rather than overflowing the stack. See [#220](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/220).
+- `triangulate` with `boundary_nodes` is much faster for long boundaries. `delete_holes!` used to check the distance from points and triangles to the whole boundary. It now starts at the boundary edges and spreads to the triangles inside without crossing a boundary edge. A polygon with 10,370 boundary nodes now takes 0.12 s instead of 3 s, and one with 311,302 boundary nodes takes about 12 s. See [#253](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/pull/253).
+- `triangulate` no longer deletes a triangle inside the boundary when a point is within rounding error of a boundary edge, which left the triangulation invalid. See [#253](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/pull/253).
 
 ## 1.7.0
 
