@@ -94,11 +94,10 @@ Now understanding all these details, the algorithm for inserting a segment into 
 
 ## Boundaries 
 
-One other important part of a constrained Delaunay triangulation is the enforcement of boundaries and holes in a triangulation. This part of the algorithm comes after all segments have been computed. The problem is as follows: Given a set of boundaries defined by segments, delete all triangles that fall outside of the boundaries. The approach we take for this follows the description given by Shewchuk in his [Triangle paper](https://link.springer.com/chapter/10.1007/BFb0014497):
+One other important part of a constrained Delaunay triangulation is the enforcement of boundaries and holes in a triangulation. This part of the algorithm comes after all segments have been computed. The problem is as follows: Given a set of boundaries defined by segments, delete all triangles that fall outside of the boundaries. The approach we take is:
 
-1. First, we find all points that will be deleted. To do this, we go across each boundary edge (from the user-provided boundary, not necessarily of the triangulation) and identify the triangle adjacent to the edge away from the interior. The vertex of this triangle away from the boundary is used to find further points, checking all neighbours of this vertex and so on, deleting all vertices that are not in the boundary.
-2. Using the set of points identified for deletion, we then identify all triangles to delete. This is done by looking all triangles that have a vertex in the set of points to delete, using the `Adjacent2Vertex` map to do so. We also need to assess the boundary edges once again. Safety is important here since, for example, a triangle might be comprised of vertices that all lie on the boundary but the triangle's interior is outside of the boundary. So, we check each triangle and ensure that those we've identified for deletion have a centroid that appear outside of the boundary. If this is not the case, we remove it from the set of triangles marked for deletion.
-3. Now having all the triangles to delete, we delete them all from the triangulation.
+1. First, we find all triangles inside the boundaries. The interior of the domain is to the left of each boundary edge, so we start from the triangle to the left of each boundary edge and spread to neighbouring triangles, never crossing a boundary edge. Every triangle reached this way is inside the domain, and all other triangles, including the ghost triangles, are marked for deletion.
+2. Now having all the triangles to delete, we delete them all from the triangulation.
 
 With these steps complete, we will have our complete triangulation. To make these steps clear, the figure below shows an example.
 
@@ -129,24 +128,19 @@ fig = Figure()
 ax = Axis(fig[1, 1], width = 300, height = 300, title = "Triangulation", titlealign = :left)
 triplot!(ax, tri, show_points = true)
 lines!(ax, [h, g, f, e, d, c, b, a, i, h, (NaN, NaN), j, l, k, j], color = :red, linewidth = 4)
-points_to_process = DelaunayTriangulation.find_all_points_to_delete(tri)
-ax2 = Axis(fig[1, 2], width = 300, height = 300, title = "Points for deletion", titlealign = :left)
+triangles_to_delete = DelaunayTriangulation.find_all_triangles_to_delete(tri)
+ax2 = Axis(fig[1, 2], width = 300, height = 300, title = "Triangles for deletion", titlealign = :left)
 triplot!(ax2, tri, show_points = true)
 lines!(ax2, [h, g, f, e, d, c, b, a, i, h, (NaN, NaN), j, l, k, j], color = :red, linewidth = 4)
-scatter!(ax2, [get_point(tri, filter(!DelaunayTriangulation.is_ghost_vertex, points_to_process)...)...], color = :blue, markersize = 10)
-triangles_to_delete = DelaunayTriangulation.find_all_triangles_to_delete(tri, points_to_process)
-ax3 = Axis(fig[1, 3], width = 300, height = 300, title = "Triangles for deletion", titlealign = :left)
-triplot!(ax3, tri, show_points = true)
-lines!(ax3, [h, g, f, e, d, c, b, a, i, h, (NaN, NaN), j, l, k, j], color = :red, linewidth = 4)
 for T in triangles_to_delete
     DelaunayTriangulation.is_ghost_triangle(T) && continue
     i, j, k = triangle_vertices(T)
     pp, qq, rr = get_point(tri, i, j, k)
-    poly!(ax3, [pp, qq, rr], color = (:magenta, 0.3))
+    poly!(ax2, [pp, qq, rr], color = (:magenta, 0.3))
 end
-ax4 = Axis(fig[1, 4], width = 300, height = 300, title = "Final triangulation", titlealign = :left)
+ax3 = Axis(fig[1, 3], width = 300, height = 300, title = "Final triangulation", titlealign = :left)
 DelaunayTriangulation.delete_all_exterior_triangles!(tri, triangles_to_delete)
-triplot!(ax4, tri, show_points = true)
+triplot!(ax3, tri, show_points = true)
 resize_to_layout!(fig)
 ```
 
