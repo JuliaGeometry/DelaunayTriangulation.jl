@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2
+
+- `triangulate` with `boundary_nodes` is much faster for long boundaries. `delete_holes!` used to check the distance from points and triangles to the whole boundary. It now starts at the boundary edges and spreads to the triangles inside without crossing a boundary edge. A polygon with 10,370 boundary nodes now takes 0.12 s instead of 3 s, and one with 311,302 boundary nodes takes about 13 s. See [#253](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/pull/253).
+- `triangulate` no longer deletes a triangle inside the boundary when a point is within rounding error of a boundary edge, which left the triangulation invalid. See [#253](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/pull/253).
+
 ## 1.7.1
 
 - Fixed a clipped Voronoi tessellation leaving a polygon unclipped when the polygon only crosses the convex hull through vertices that lie exactly on the hull. Circumcenters that lie exactly on the hull are also no longer duplicated when clipping. See [#223](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/223).

@@ -15,9 +15,7 @@ using StaticArrays
     push!(existing_pts, (0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0))
     nodes, points = convert_boundary_points_to_indices([p1, p2, p3, p4, p1], existing_points = existing_pts)
     tri = triangulate(points; boundary_nodes = nodes, delete_holes = false, delete_ghosts = false, rng)
-    points_to_process = DT.find_all_points_to_delete(tri)
-    @test points_to_process == Set((17, 1, DT.𝒢, 19, 12, 3, 8, 16, 15, 5, 11, 18, 9, 4))
-    triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+    triangles_to_delete = DT.find_all_triangles_to_delete(tri)
     true_triangles_to_delete = Set(
         (
             (1, 22, 4),
@@ -102,9 +100,7 @@ end
     existing_points = [m, n, o, p, q, r, s, t, u, v, w, z, a1, b1]
     nodes, points = convert_boundary_points_to_indices(pts; existing_points = existing_points)
     tri = triangulate(points; boundary_nodes = nodes, delete_holes = false, delete_ghosts = false)
-    points_to_process = DT.find_all_points_to_delete(tri)
-    @test points_to_process == Set((12, 11, 14, 3, 13, 4, 6, 7, DT.𝒢))
-    triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+    triangles_to_delete = DT.find_all_triangles_to_delete(tri)
     true_triangles_to_delete = Set(
         (
             (15, 17, 12),
@@ -159,9 +155,7 @@ end
         tri = triangulate(pts, boundary_nodes = [[[1, 2, 3, 4, 1]], [[5, 7, 6, 5]]], delete_holes = false, delete_ghosts = false, predicates = PT())
         @test num_ghost_triangles(tri) == 4
         @test num_ghost_edges(tri) == 4
-        points_to_process = DT.find_all_points_to_delete(tri)
-        @test points_to_process == Set((DT.𝒢,))
-        triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+        triangles_to_delete = DT.find_all_triangles_to_delete(tri)
         @test DT.compare_triangle_collections(
             triangles_to_delete, Set(
                 (
@@ -178,9 +172,7 @@ end
         validate_statistics(tri)
 
         tri = triangulate(pts, boundary_nodes = [[[1, 2, 3, 4, 1]], [[5, 7], [7, 6, 5]]], delete_holes = false, delete_ghosts = false, predicates = PT())
-        points_to_process = DT.find_all_points_to_delete(tri)
-        @test points_to_process == Set((DT.𝒢,))
-        triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+        triangles_to_delete = DT.find_all_triangles_to_delete(tri)
         @test DT.compare_triangle_collections(
             triangles_to_delete, Set(
                 (
@@ -197,9 +189,7 @@ end
         validate_statistics(tri)
 
         tri = triangulate(pts, boundary_nodes = [[[1, 2, 3, 4, 1]], [[5, 7, 6, 5]]], delete_holes = false, delete_ghosts = false, predicates = PT())
-        points_to_process = DT.find_all_points_to_delete(tri)
-        @test points_to_process == Set((DT.𝒢,))
-        triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+        triangles_to_delete = DT.find_all_triangles_to_delete(tri)
         @test DT.compare_triangle_collections(
             triangles_to_delete, Set(
                 (
@@ -226,9 +216,7 @@ end
         points = [2.4 -0.152786404500042 -1.047213595499958 -1.047213595499958 -0.1527864045000426; 0.0 1.051462224238267 1.70130161670408 -1.70130161670408 -1.051462224238268]
         bn_nodes = [1, 2, 3, 4, 5, 1]
         tri = triangulate(points; boundary_nodes = bn_nodes, delete_ghosts = false, delete_holes = false, predicates = PT())
-        points_to_process = DT.find_all_points_to_delete(tri)
-        @test points_to_process == Set((DT.𝒢,))
-        triangles_to_delete = DT.find_all_triangles_to_delete(tri, points_to_process)
+        triangles_to_delete = DT.find_all_triangles_to_delete(tri)
         true_triangles_to_delete = Set(
             (
                 (3, 2, 1),
@@ -254,4 +242,11 @@ end
         @test validate_triangulation(tri, predicates = PT())
         validate_statistics(tri)
     end
+end
+
+@testset "A point within rounding error of a boundary edge" begin
+    points = [(0.0, 0.0), (2.0, 0.0), (0.0, 2.0), (1.0, prevfloat(1.0))]
+    tri = triangulate(points; boundary_nodes = [1, 2, 3, 1])
+    @test num_solid_triangles(tri) == 3
+    @test validate_triangulation(tri)
 end
