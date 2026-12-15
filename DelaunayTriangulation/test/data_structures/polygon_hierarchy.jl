@@ -464,4 +464,22 @@ for _ in 1:20 # Run many times to make sure the segfault is gone
         tree2 = trees[2]
         @test DT.get_index(tree2) == 2 && DT.get_height(tree2) == 0 && !DT.has_parent(tree2) && !DT.has_children(tree2)
     end
+
+    @testset "Hole sharing a node with the outer boundary" begin
+        points = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 5.0), (3.0, 6.0), (3.0, 4.0)]
+        for (boundary_nodes, outer, hole) in (
+                ([[[1, 2, 3, 4, 5, 1]], [[5, 6, 7, 5]]], 1, 2),
+                ([[[5, 1, 2, 3, 4, 5]], [[5, 6, 7, 5]]], 1, 2),
+                ([[[5, 6, 7, 5]], [[1, 2, 3, 4, 5, 1]]], 2, 1),
+            )
+            hierarchy = DT.construct_polygon_hierarchy(points, boundary_nodes)
+            trees = DT.get_trees(hierarchy)
+            @test collect(keys(trees)) == [outer]
+            tree = trees[outer]
+            @test DT.num_children(tree) == 1
+            child = first(DT.get_children(tree))
+            @test DT.get_index(child) == hole && DT.get_height(child) == 1 && DT.get_parent(child) == tree
+            @test get_area(triangulate(points; boundary_nodes)) ≈ 97
+        end
+    end
 end

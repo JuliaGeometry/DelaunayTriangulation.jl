@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+
+- Fixed `triangulate` throwing an `InconsistentOrientationError` when the first node of a boundary curve lies on another curve, e.g. a hole that touches the outer boundary at its first node. A curve is now placed in the polygon hierarchy by its first node that does not lie on the other curve. See [#254](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/pull/254).
+
 ## 1.7.1
 
 - Fixed a clipped Voronoi tessellation leaving a polygon unclipped when the polygon only crosses the convex hull through vertices that lie exactly on the hull. Circumcenters that lie exactly on the hull are also no longer duplicated when clipping. See [#223](https://github.com/JuliaGeometry/DelaunayTriangulation.jl/issues/223).
