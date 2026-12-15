@@ -438,10 +438,7 @@ function _construct_polygon_hierarchy_multiple_curves!(hierarchy::PolygonHierarc
         bbox = BoundingBox(xmin, xmax, ymin, ymax)
         set_orientation!(hierarchy, curve_index, is_pos)
         set_bounding_box!(hierarchy, curve_index, bbox)
-        section_nodes = get_boundary_nodes(curve_nodes, 1)
-        u = get_boundary_nodes(section_nodes, 1)
-        p = get_point(points, u)
-        tree = find_tree(hierarchy, points, boundary_nodes, p)
+        tree = find_tree(hierarchy, points, boundary_nodes, curve_index)
         if !isnothing(tree)
             new_tree = PolygonTree{I}(tree, curve_index, get_height(tree) + 1)
             reorder_subtree!(hierarchy, points, boundary_nodes, tree, new_tree) # If the boundary is in the tree but not any of its children, then all of the tree's children now belong to this new boundary
@@ -470,12 +467,7 @@ function reorder_subtree!(hierarchy::PolygonHierarchy, points, boundary_nodes, t
     reorder_cache = get_reorder_cache(hierarchy)
     empty!(reorder_cache)
     for child in get_children(tree)
-        index = get_index(child)
-        curve_nodes = get_boundary_nodes(boundary_nodes, index)
-        section_nodes = get_boundary_nodes(curve_nodes, 1)
-        u = get_boundary_nodes(section_nodes, 1)
-        p = get_point(points, u)
-        is_in = is_in_tree(hierarchy, points, boundary_nodes, new_tree, p)
+        is_in = is_in_tree(hierarchy, points, boundary_nodes, new_tree, get_index(child))
         if is_in
             set_parent!(child, new_tree)
             add_child!(new_tree, child)
@@ -518,11 +510,7 @@ checked to see if they are contained inside `new_tree`, and if so, they are adde
 function reorder_hierarchy!(hierarchy::PolygonHierarchy{I}, points, boundary_nodes, new_tree::PolygonTree) where {I}
     orig_curve_index = get_index(new_tree)
     for (curve_index, tree) in get_trees(hierarchy) # curve_index should never be orig_curve_index
-        curve_nodes = get_boundary_nodes(boundary_nodes, curve_index)
-        section_nodes = get_boundary_nodes(curve_nodes, 1)
-        u = get_boundary_nodes(section_nodes, 1)
-        p = get_point(points, u)
-        is_in = is_in_tree(hierarchy, points, boundary_nodes, new_tree, p)
+        is_in = is_in_tree(hierarchy, points, boundary_nodes, new_tree, curve_index)
         if is_in
             is_disjoint = false
             set_parent!(tree, new_tree)
@@ -565,6 +553,39 @@ function is_in_tree(hierarchy::PolygonHierarchy, points, boundary_nodes, tree::P
     else
         return false
     end
+end
+
+"""
+    is_in_tree(hierarchy::PolygonHierarchy, points, boundary_nodes, tree::PolygonTree, curve_index::Integer) -> Bool
+
+Tests if the curve with index `curve_index` is inside `tree`. The first node of the curve that is not on the boundary
+of `tree` decides, since a node shared with `tree` is neither inside nor outside of it.
+
+# Arguments
+- `hierarchy::PolygonHierarchy`: The [`PolygonHierarchy`](@ref) containing `tree`.
+- `points`: The point set.
+- `boundary_nodes`: The boundary nodes.
+- `tree::PolygonTree`: The [`PolygonTree`](@ref) to test the curve against.
+- `curve_index::Integer`: The index of the curve to test.
+
+# Output
+- `true` if the curve is inside `tree`, and `false` otherwise.
+"""
+function is_in_tree(hierarchy::PolygonHierarchy, points, boundary_nodes, tree::PolygonTree, curve_index::Integer)
+    index = get_index(tree)
+    tree_nodes = get_boundary_nodes(boundary_nodes, index)
+    bbox = get_bounding_box(hierarchy, index)
+    curve_nodes = get_boundary_nodes(boundary_nodes, curve_index)
+    for section_index in 1:num_sections(curve_nodes)
+        section_nodes = get_boundary_nodes(curve_nodes, section_index)
+        for node_index in 1:num_boundary_edges(section_nodes)
+            p = get_point(points, get_boundary_nodes(section_nodes, node_index))
+            p ∈ bbox || return false
+            δ = distance_to_polygon(p, points, tree_nodes)
+            iszero(δ) || return δ > 0
+        end
+    end
+    return false
 end
 
 """
